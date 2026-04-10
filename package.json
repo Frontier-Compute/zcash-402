@@ -1,0 +1,47 @@
+{
+  "name": "@frontiercompute/zcash-402",
+  "version": "0.1.0",
+  "description": "Shielded x402 payment facilitator for AI agents. Pay for HTTP resources with ZEC via split-key MPC signing and ZAP1 attestation.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "zcash-402": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "files": [
+    "dist/",
+    ".well-known/",
+    "LICENSE",
+    "README.md"
+  ],
+  "keywords": [
+    "zcash",
+    "x402",
+    "mcp",
+    "shielded",
+    "agent",
+    "payment",
+    "custody",
+    "zap1",
+    "attestation",
+    "privacy"
+  ],
+  "author": "Zk-nd3r <zk-nd3r@users.noreply.github.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Frontier-Compute/zcash-402.git"
+  }
+}
