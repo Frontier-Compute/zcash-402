@@ -38,7 +38,10 @@ export async function negotiatePayment(url: string): Promise<PaymentTerms> {
   let terms: PaymentTerms;
 
   if (contentType.includes("application/json")) {
-    const body = await res.json() as Record<string, unknown>;
+    // Size-capped JSON parsing: prevents OOM from malicious resource servers
+    const text = await res.text();
+    if (text.length > 1_048_576) throw new Error("negotiate response too large");
+    const body = JSON.parse(text) as Record<string, unknown>;
     terms = {
       amount_zat: Number(body.amount ?? body.amount_zat ?? 0),
       recipient_address: String(body.address ?? body.recipient ?? ""),

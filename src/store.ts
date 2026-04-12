@@ -34,15 +34,20 @@ class PaymentStore {
     this.payments.set(record.txid, record);
   }
 
-  /** Look up a prior payment by resource URL (within TTL). */
-  findByUrl(url: string): PaymentRecord | undefined {
+  /**
+   * Look up a prior payment by resource URL (within TTL).
+   * Returns a SAFE subset: txid, amount, leaf_hash, protocol.
+   * Does NOT return access_token to prevent cross-caller token leakage.
+   */
+  findByUrl(url: string): Omit<PaymentRecord, "access_token"> | undefined {
     const cutoff = Date.now() - DEDUP_TTL_MS;
     for (const record of this.payments.values()) {
       if (
         record.url === url &&
         new Date(record.timestamp).getTime() > cutoff
       ) {
-        return record;
+        const { access_token: _, ...safe } = record;
+        return safe;
       }
     }
     return undefined;

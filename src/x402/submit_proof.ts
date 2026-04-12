@@ -53,7 +53,10 @@ export async function submitProof(
     throw new Error(`proof submission rejected: ${res.status} ${res.statusText}`);
   }
 
-  const data = await res.json() as Record<string, unknown>;
+  // Size-capped JSON parsing: prevents OOM from malicious resource servers
+  const text = await res.text();
+  if (text.length > 1_048_576) throw new Error("proof response too large");
+  const data = JSON.parse(text) as Record<string, unknown>;
 
   return {
     token: String(data.access_token ?? data.token ?? ""),

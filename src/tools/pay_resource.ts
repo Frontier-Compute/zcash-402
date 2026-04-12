@@ -35,7 +35,7 @@ export function registerPayResourceTool(server: McpServer): void {
                 amount_zat: prior.amount_zat,
                 txid: prior.txid,
                 attestation_leaf: prior.leaf_hash,
-                access_token: prior.access_token,
+                // access_token omitted: prevents cross-caller token leakage in shared process
               }, null, 2),
             }],
           };

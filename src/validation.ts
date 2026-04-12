@@ -81,6 +81,19 @@ export function assertValidZcashAddress(address: string): void {
   }
 }
 
+/** Maximum response body size for x402 endpoints (1MB). Prevents OOM from malicious servers. */
+export const MAX_RESPONSE_BYTES = 1_048_576;
+
+/** Fetch JSON with a response size cap. Throws if body exceeds MAX_RESPONSE_BYTES. */
+export async function safeFetchJson(url: string, init?: RequestInit): Promise<unknown> {
+  const res = await fetch(url, init);
+  const text = await res.text();
+  if (text.length > MAX_RESPONSE_BYTES) {
+    throw new Error(`response body too large: ${text.length} bytes > ${MAX_RESPONSE_BYTES} cap`);
+  }
+  return JSON.parse(text);
+}
+
 /** Validate a resource URL for payment (must be HTTPS). */
 export function assertValidPaymentUrl(url: string): void {
   try {
