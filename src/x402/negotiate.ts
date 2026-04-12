@@ -4,7 +4,17 @@
  * Sends an initial request to a resource URL. If the server returns
  * HTTP 402 Payment Required with x402 headers, extracts the payment
  * terms (amount, address, network, memo).
+ *
+ * Hardening: validates amount (finite, positive, above dust threshold)
+ * and recipient address format before returning terms.
  */
+
+import {
+  assertValidAmount,
+  assertValidZcashAddress,
+  isDust,
+  DUST_THRESHOLD_ZAT,
+} from "../validation.js";
 
 export interface PaymentTerms {
   amount_zat: number;
@@ -25,9 +35,11 @@ export async function negotiatePayment(url: string): Promise<PaymentTerms> {
   // x402 payment terms are in response headers or JSON body
   const contentType = res.headers.get("content-type") ?? "";
 
+  let terms: PaymentTerms;
+
   if (contentType.includes("application/json")) {
     const body = await res.json() as Record<string, unknown>;
-    return {
+    terms = {
       amount_zat: Number(body.amount ?? body.amount_zat ?? 0),
       recipient_address: String(body.address ?? body.recipient ?? ""),
       network: String(body.network ?? "zcash"),
@@ -35,15 +47,28 @@ export async function negotiatePayment(url: string): Promise<PaymentTerms> {
       resource_url: url,
       payment_id: String(body.payment_id ?? body.id ?? crypto.randomUUID()),
     };
+  } else {
+    // fallback: read from x402 headers
+    terms = {
+      amount_zat: Number(res.headers.get("x-402-amount") ?? "0"),
+      recipient_address: res.headers.get("x-402-address") ?? "",
+      network: res.headers.get("x-402-network") ?? "zcash",
+      memo: res.headers.get("x-402-memo") ?? "",
+      resource_url: url,
+      payment_id: res.headers.get("x-402-payment-id") ?? crypto.randomUUID(),
+    };
   }
 
-  // fallback: read from x402 headers
-  return {
-    amount_zat: Number(res.headers.get("x-402-amount") ?? "0"),
-    recipient_address: res.headers.get("x-402-address") ?? "",
-    network: res.headers.get("x-402-network") ?? "zcash",
-    memo: res.headers.get("x-402-memo") ?? "",
-    resource_url: url,
-    payment_id: res.headers.get("x-402-payment-id") ?? crypto.randomUUID(),
-  };
+  // Validate amount: must be finite, positive, and above dust threshold
+  assertValidAmount(terms.amount_zat, "amount_zat");
+  if (isDust(terms.amount_zat)) {
+    throw new Error(
+      `payment amount ${terms.amount_zat} zat is below dust threshold (${DUST_THRESHOLD_ZAT} zat)`,
+    );
+  }
+
+  // Validate recipient address format
+  assertValidZcashAddress(terms.recipient_address);
+
+  return terms;
 }

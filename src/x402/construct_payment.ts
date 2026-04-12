@@ -4,9 +4,12 @@
  * Uses the Zebra RPC to build and sign a shielded transaction.
  * In production, this integrates with zcash-ika for split-key MPC signing
  * so the agent never holds the full spending key.
+ *
+ * Hardening: validates txid format (64 hex chars) after construction.
  */
 
 import type { PaymentTerms } from "./negotiate.js";
+import { assertValidTxid } from "../validation.js";
 
 export interface PaymentTransaction {
   txid: string;
@@ -60,6 +63,9 @@ export async function constructPayment(terms: PaymentTerms): Promise<PaymentTran
 
   // Poll for operation completion
   const txid = await pollOperation(rpcUrl, opid as string);
+
+  // Validate txid format before returning
+  assertValidTxid(txid);
 
   return {
     txid,

@@ -5,6 +5,8 @@ import { negotiatePayment } from "../x402/negotiate.js";
 import { constructPayment } from "../x402/construct_payment.js";
 import { submitProof } from "../x402/submit_proof.js";
 import { attestPayment } from "../attestation/attest_payment.js";
+import { assertValidPaymentUrl } from "../validation.js";
+import { store } from "../store.js";
 
 const PayResourceInput = z.object({
   url: z.string().describe("The URL of the x402-gated HTTP resource to pay for."),
@@ -18,7 +20,29 @@ export function registerPayResourceTool(server: McpServer): void {
     PayResourceInput.shape,
     async ({ url, max_zat }) => {
       try {
+        // Input validation: URL must be HTTPS
+        assertValidPaymentUrl(url);
+
+        // Dedup check: return cached result if we already paid for this URL recently
+        const prior = store.findByUrl(url);
+        if (prior) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                status: "previously_paid",
+                url,
+                amount_zat: prior.amount_zat,
+                txid: prior.txid,
+                attestation_leaf: prior.leaf_hash,
+                access_token: prior.access_token,
+              }, null, 2),
+            }],
+          };
+        }
+
         // Step 1: negotiate with the resource server
+        // (negotiate.ts now validates amount > dust threshold and address format)
         const terms = await negotiatePayment(url);
 
         if (max_zat && terms.amount_zat > max_zat) {
@@ -29,13 +53,25 @@ export function registerPayResourceTool(server: McpServer): void {
         }
 
         // Step 2: construct the shielded ZEC payment
+        // (construct_payment.ts now validates txid format)
         const tx = await constructPayment(terms);
 
         // Step 3: attest the payment via ZAP1
         const receipt = await attestPayment(tx, url, terms);
 
-        // Step 4: submit proof back to resource server
-        const access = await submitProof(url, tx, receipt);
+        // Step 4: submit proof back to resource server (with slippage check)
+        const access = await submitProof(url, tx, receipt, terms);
+
+        // Record successful payment for dedup
+        store.recordPayment({
+          txid: tx.txid,
+          url,
+          amount_zat: terms.amount_zat,
+          leaf_hash: receipt.leaf_hash,
+          access_token: access.token,
+          timestamp: new Date().toISOString(),
+          protocol: "x402",
+        });
 
         return {
           content: [{
@@ -47,6 +83,7 @@ export function registerPayResourceTool(server: McpServer): void {
               txid: tx.txid,
               attestation_leaf: receipt.leaf_hash,
               access_token: access.token,
+              protocol: "x402",
             }, null, 2),
           }],
         };
