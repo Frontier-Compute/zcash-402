@@ -61,6 +61,14 @@ zap402-verify receipt.json keydir.json
 
 See [docs/ZAP-402-QUICKSTART.md](docs/ZAP-402-QUICKSTART.md) for the full local seller/buyer/verifier flow, and [docs/ZAP-402-CLOUDFLARE.md](docs/ZAP-402-CLOUDFLARE.md) for the Cloudflare/x402 adoption wedge.
 
+## Adoption Demo
+
+A local Fetch / Cloudflare Worker-shaped demo is included at [examples/cloudflare-worker](examples/cloudflare-worker/README.md). It exposes `/free`, `/paid/report`, and `/verify-receipt`, writes `receipt.json` and `keydir.json`, and runs the verifier CLI.
+
+```bash
+npm run zap402:demo:cloudflare
+```
+
 ## What Is Live
 
 - x402-style `402 Payment Required` challenge and `X-PAYMENT` retry.
@@ -96,6 +104,8 @@ The root `zcash-402` bin exposes MCP tools for x402 payment workflows. Those too
 
 - ZAP-402 spec: [docs/ZAP-402.md](docs/ZAP-402.md)
 - Cloudflare/x402 product wedge: [docs/ZAP-402-CLOUDFLARE.md](docs/ZAP-402-CLOUDFLARE.md)
+- Adoption loop: [docs/ZAP-402-ADOPTION.md](docs/ZAP-402-ADOPTION.md)
+- Outreach pack: [docs/ZAP-402-OUTREACH.md](docs/ZAP-402-OUTREACH.md)
 - ZAP1: https://github.com/Frontier-Compute/zap1
 - Repository: https://github.com/Frontier-Compute/zcash-402
 

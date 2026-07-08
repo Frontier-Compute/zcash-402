@@ -1,0 +1,4 @@
+name = "zap402-cloudflare-worker-demo"
+main = "worker.mjs"
+compatibility_date = "2026-07-08"
+compatibility_flags = [ "nodejs_compat" ]

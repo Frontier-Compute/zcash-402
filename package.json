@@ -22,7 +22,8 @@
     "prepack": "npm run build",
     "start": "node dist/index.js",
     "zap402:smoke": "npm run build && node dist/zap402/p1_smoke.js",
-    "zap402:test": "npm run build && node dist/zap402/tests/run.js"
+    "zap402:test": "npm run build && node dist/zap402/tests/run.js",
+    "zap402:demo:cloudflare": "npm run build && node examples/cloudflare-worker/local-demo.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
@@ -41,7 +42,12 @@
     "README.md",
     "docs/ZAP-402.md",
     "docs/ZAP-402-QUICKSTART.md",
-    "docs/ZAP-402-CLOUDFLARE.md"
+    "docs/ZAP-402-CLOUDFLARE.md",
+    "docs/ZAP-402-ADOPTION.md",
+    "docs/ZAP-402-OUTREACH.md",
+    "examples/cloudflare-worker/",
+    "!examples/cloudflare-worker/out/",
+    "!examples/cloudflare-worker/out/**"
   ],
   "keywords": [
     "zcash",
