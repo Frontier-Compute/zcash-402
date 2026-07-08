@@ -5,12 +5,15 @@
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "zcash-402": "./dist/index.js"
+    "zcash-402": "./dist/index.js",
+    "zap402-demo": "./dist/zap402/server.js"
   },
   "scripts": {
     "build": "tsc",
     "prepack": "npm run build",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "zap402:smoke": "npm run build && node dist/zap402/p1_smoke.js",
+    "zap402:test": "npm run build && node dist/zap402/tests/run.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
@@ -24,7 +27,8 @@
     "dist/",
     ".well-known/",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "docs/"
   ],
   "keywords": [
     "zcash",
