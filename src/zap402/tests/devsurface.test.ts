@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { createZap402Fetch } from "../agent.js";
 import { FixtureScanBackend } from "../fixture_backend.js";
@@ -110,4 +111,10 @@ test("standalone verifier CLI returns 0 for a valid receipt and 1 for a tampered
   assert.equal(runVerifyCli([tamperedPath, dirPath]), 1);
 
   assert.equal(runVerifyCli([]), 2);
+});
+
+test("standalone verifier CLI build has a node shebang for package bin shims", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const cli = readFileSync(join(here, "..", "verify_cli.js"), "utf8");
+  assert.ok(cli.startsWith("#!/usr/bin/env node"), "zap402-verify bin target must be node-executable after tsc");
 });

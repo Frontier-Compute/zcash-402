@@ -21,7 +21,9 @@ test("a wrong k_ch fails disclosure", async () => {
 test("a tampered disclosure signature fails", async () => {
   const { receipt, challenge, evidence, k_ch, mer, dir } = await buildValidReceipt();
   const packet = buildDisclosure({ receipt, challenge, evidence, k_ch, disclosed_at: new Date().toISOString(), merchantSigner: mer });
-  packet.disclosure_sig = `${packet.disclosure_sig.slice(0, -2)}AA`;
+  const sig = Buffer.from(packet.disclosure_sig, "base64url");
+  sig[0] ^= 0x01;
+  packet.disclosure_sig = sig.toString("base64url");
   assert.equal((await verifyDisclosure(packet, dir)).ok, false);
 });
 
