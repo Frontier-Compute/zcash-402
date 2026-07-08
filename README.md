@@ -1,88 +1,92 @@
 # @frontiercompute/zcash-402
 
-Shielded x402 payment facilitator for AI agents. Part of the [ShieldedVault](https://frontiercompute.cash) agent custody stack.
+Shielded x402 receipt tooling for Zcash machine payments.
 
-## What this does
+This package has two surfaces:
 
-An MCP server that lets AI agents pay for HTTP resources using shielded ZEC. The payment flow:
+- `@frontiercompute/zcash-402/zap402`: the ZAP-402 library profile: seller guard, buyer paying-fetch, hash-only receipts, selective disclosure, and offline verification.
+- `zcash-402`: the root MCP server/bin for x402 payment workflows.
 
-1. Agent encounters an x402-gated resource (HTTP 402)
-2. `zcash-402` negotiates payment terms with the resource server
-3. Constructs a shielded ZEC transaction via split-key MPC signing
-4. Attests the payment via ZAP1 (creates a verifiable Merkle receipt)
-5. Submits payment proof to unlock access
+ZAP-402 is a profile of ZAP1: a machine-payment receipt is signed, independently verifiable, and shaped to become a ZAP1 leaf. The current build is fixture-settled. It does not claim live shielded settlement, trustless payment proof, or present-tense anchoring.
 
-The agent never holds the full spending key. Policy enforcement lives on-chain via Ika 2PC-MPC. Every payment has a ZAP1 attestation anchored on Zcash mainnet.
-
-## Tools (4 MCP tools)
-
-| tool | description |
-|------|-------------|
-| `pay_resource` | Pay for an x402-gated HTTP resource using shielded ZEC |
-| `check_balance` | Check available shielded balance for payments |
-| `verify_receipt` | Verify a ZAP1 attestation receipt from a prior payment |
-| `list_payments` | List recent payments with attestation status |
-
-## Quick start
+## Install
 
 ```bash
 npm install @frontiercompute/zcash-402
 ```
 
-Configure environment:
+## Library Quickstart
+
+```ts
+import {
+  createZap402Guard,
+  createZap402Fetch,
+  verifyReceiptIntegrity,
+} from "@frontiercompute/zcash-402/zap402";
+```
+
+Seller:
+
+```ts
+const guard = createZap402Guard({ amount_zat: 25_000, resource: "/paid/report" });
+```
+
+Buyer:
+
+```ts
+const f = createZap402Fetch({
+  pay: async (challenge) => {
+    // Fixture: simulate a shielded payment.
+    // Live: send shielded ZEC to challenge.recipient_id once the live scan backend is wired.
+  },
+  maxAmountZat: 100_000,
+});
+```
+
+Verifier:
 
 ```bash
-export ZAP1_API_KEY="your-api-key"
-export IKA_DWALLET_ID="your-dwallet-id"
-export ZEC_PAYMENT_ADDRESS="your-shielded-address"
-export ZEBRA_RPC_URL="http://127.0.0.1:8232"  # optional, defaults to localhost
+zap402-verify receipt.json keydir.json
 ```
 
-Run as MCP server:
+See [docs/ZAP-402-QUICKSTART.md](docs/ZAP-402-QUICKSTART.md) for the full local seller/buyer/verifier flow.
+
+## What Is Live
+
+- x402-style `402 Payment Required` challenge and `X-PAYMENT` retry.
+- Hash-only `zap1.x402.payment_receipt` response.
+- Ed25519 facilitator and merchant signatures.
+- Offline receipt verification through `zap402-verify`.
+- Selective auditor disclosure using the per-challenge secret.
+- Replay, tamper, underpayment, and double-settle regression coverage.
+
+## Boundaries
+
+- Fixture-settled: the current scan backend uses deterministic fixtures behind the same verification predicate.
+- `ZainoScanBackend` is the live-node seam and refuses to run without explicit live configuration.
+- ZAP1 L3 anchoring is designed, not enabled by this package alone.
+- Do not call this trustless, formally verified, live-settled, or anchored until those gates are actually met.
+
+## Verify Locally
 
 ```bash
-npx @frontiercompute/zcash-402
+npm run build
+npm run zap402:test
+npm run zap402:smoke
+npm pack --dry-run
 ```
 
-## Discovery
+The production stranger path is: pack/install the package, import `@frontiercompute/zcash-402/zap402`, and run `zap402-verify` against a receipt and key directory.
 
-This package includes a `.well-known/mcp.json` server card for auto-discovery by MCP-compatible clients (Claude Desktop, Cursor, Windsurf, VS Code).
+## MCP Server
 
-## Architecture
+The root `zcash-402` bin exposes MCP tools for x402 payment workflows. Those tools require live environment configuration such as `ZAP1_API_KEY`, `ZEC_PAYMENT_ADDRESS`, and a Zebra RPC endpoint. The ZAP-402 library quickstart does not require those live credentials.
 
-```
-Agent (via MCP)
-    |
-    v
-zcash-402 (this package)
-    |
-    +-- x402/negotiate.ts    parse 402 response, extract payment terms
-    +-- x402/construct.ts    build shielded ZEC tx via Zebra RPC
-    +-- x402/submit.ts       submit payment proof to resource server
-    +-- attestation/         create ZAP1 receipt for the payment
-    |
-    v
-zcash-ika (split-key MPC)   agent signs, never holds full key
-    |
-    v
-Zcash mainnet                transaction broadcast + ZAP1 anchor
-```
+## Source
 
-## ShieldedVault properties
-
-This package implements two of the five ShieldedVault agent custody properties:
-
-- **Non-drainable**: the agent can pay but never holds the full spending key (Ika 2PC-MPC)
-- **Attested**: every payment produces a ZAP1 Merkle receipt anchored on Zcash mainnet
-
-## Related packages
-
-| package | description |
-|---------|-------------|
-| [@frontiercompute/zcash-mcp](https://www.npmjs.com/package/@frontiercompute/zcash-mcp) | MCP server for Zcash (12 tools) |
-| [@frontiercompute/zcash-ika](https://www.npmjs.com/package/@frontiercompute/zcash-ika) | Split-key MPC custody via Ika |
-| [@frontiercompute/zap1](https://www.npmjs.com/package/@frontiercompute/zap1) | ZAP1 attestation protocol SDK |
-| [@frontiercompute/openclaw-zap1](https://www.npmjs.com/package/@frontiercompute/openclaw-zap1) | AI agent attestation wrapper |
+- ZAP-402 spec: [docs/ZAP-402.md](docs/ZAP-402.md)
+- ZAP1: https://github.com/Frontier-Compute/zap1
+- Repository: https://github.com/Frontier-Compute/zcash-402
 
 ## License
 

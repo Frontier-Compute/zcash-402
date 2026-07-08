@@ -1,10 +1,12 @@
 /**
  * Construct a shielded ZEC payment for x402 terms.
  *
- * Uses the Zebra RPC to build and sign a shielded transaction.
- * In production, this integrates with zcash-ika for split-key MPC signing
- * so the agent never holds the full spending key.
+ * Uses the configured Zebra RPC wallet path to build and submit a shielded transaction.
+ * Split-key custody is a separate integration layer; this module does not claim it.
+ *
+ * Hardening: validates txid format (64 hex chars) after construction.
  */
+import { assertValidTxid } from "../validation.js";
 export async function constructPayment(terms) {
     const rpcUrl = process.env.ZEBRA_RPC_URL ?? "http://127.0.0.1:8232";
     const fromAddress = process.env.ZEC_PAYMENT_ADDRESS ?? "";
@@ -40,6 +42,8 @@ export async function constructPayment(terms) {
     const opid = data.result;
     // Poll for operation completion
     const txid = await pollOperation(rpcUrl, opid);
+    // Validate txid format before returning
+    assertValidTxid(txid);
     return {
         txid,
         raw_hex: "", // populated after broadcast

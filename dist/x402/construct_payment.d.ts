@@ -1,9 +1,10 @@
 /**
  * Construct a shielded ZEC payment for x402 terms.
  *
- * Uses the Zebra RPC to build and sign a shielded transaction.
- * In production, this integrates with zcash-ika for split-key MPC signing
- * so the agent never holds the full spending key.
+ * Uses the configured Zebra RPC wallet path to build and submit a shielded transaction.
+ * Split-key custody is a separate integration layer; this module does not claim it.
+ *
+ * Hardening: validates txid format (64 hex chars) after construction.
  */
 import type { PaymentTerms } from "./negotiate.js";
 export interface PaymentTransaction {

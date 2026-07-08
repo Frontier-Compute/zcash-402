@@ -1,0 +1,3 @@
+# Build outputs used only by the local ZAP-402 test/smoke scripts.
+dist/zap402/tests/
+dist/zap402/p1_smoke.*

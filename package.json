@@ -1,7 +1,7 @@
 {
   "name": "@frontiercompute/zcash-402",
   "version": "0.1.0",
-  "description": "Shielded x402 payment facilitator for AI agents. Pay for HTTP resources with ZEC via split-key MPC signing and ZAP1 attestation.",
+  "description": "Shielded x402 receipt tooling for Zcash machine payments, with ZAP-402 guard/fetch/verifier APIs.",
   "type": "module",
   "main": "dist/index.js",
   "exports": {
@@ -34,10 +34,13 @@
   },
   "files": [
     "dist/",
+    "!dist/zap402/tests/",
+    "!dist/zap402/tests/**",
+    "!dist/zap402/p1_smoke.*",
     ".well-known/",
-    "LICENSE",
     "README.md",
-    "docs/"
+    "docs/ZAP-402.md",
+    "docs/ZAP-402-QUICKSTART.md"
   ],
   "keywords": [
     "zcash",
@@ -46,10 +49,11 @@
     "shielded",
     "agent",
     "payment",
-    "custody",
     "zap1",
     "attestation",
-    "privacy"
+    "privacy",
+    "receipt",
+    "verifier"
   ],
   "author": "Zk-nd3r <zk-nd3r@users.noreply.github.com>",
   "license": "MIT",

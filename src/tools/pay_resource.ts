@@ -16,7 +16,7 @@ const PayResourceInput = z.object({
 export function registerPayResourceTool(server: McpServer): void {
   server.tool(
     "pay_resource",
-    "Pay for an x402-gated HTTP resource using shielded ZEC. The payment is constructed via split-key MPC signing (Ika) and attested via ZAP1.",
+    "Pay for an x402-gated HTTP resource using the configured shielded ZEC wallet/RPC path and submit a ZAP1 attestation receipt.",
     PayResourceInput.shape,
     async ({ url, max_zat }) => {
       try {
