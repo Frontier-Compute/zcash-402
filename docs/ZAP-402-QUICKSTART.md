@@ -17,7 +17,7 @@ npm run build
 
 ```ts
 import { createServer } from "node:http";
-import { createZap402Guard, type Zap402Request } from "@frontiercompute/zcash-402";
+import { createZap402Guard, type Zap402Request } from "@frontiercompute/zcash-402/zap402";
 
 const guard = createZap402Guard({ amount_zat: 25_000, resource: "/paid/report" });
 
@@ -38,7 +38,7 @@ receipt in the `X-PAYMENT-RESPONSE` header.
 ## 2. Buyer: pay transparently (drop-in fetch)
 
 ```ts
-import { createZap402Fetch } from "@frontiercompute/zcash-402";
+import { createZap402Fetch } from "@frontiercompute/zcash-402/zap402";
 
 const f = createZap402Fetch({
   pay: async (challenge) => {

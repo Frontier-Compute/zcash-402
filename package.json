@@ -4,6 +4,14 @@
   "description": "Shielded x402 payment facilitator for AI agents. Pay for HTTP resources with ZEC via split-key MPC signing and ZAP1 attestation.",
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./zap402": {
+      "types": "./dist/zap402/index.d.ts",
+      "default": "./dist/zap402/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "zcash-402": "./dist/index.js",
     "zap402-demo": "./dist/zap402/server.js",
