@@ -10,5 +10,6 @@ import "./disclosure.test.js";
 import "./dedup_dos.test.js";
 import "./zaino_seam.test.js";
 import "./devsurface.test.js";
+import "./fetch_guard.test.js";
 
 await runAll();

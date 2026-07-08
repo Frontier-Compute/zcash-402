@@ -13,6 +13,7 @@ export * from "./pay.js";
 export * from "./facilitator.js";
 export * from "./server.js";
 export * from "./middleware.js";
+export * from "./fetch_guard.js";
 export * from "./agent.js";
 export * from "./client.js";
 export * from "./verify_cli.js";

@@ -1,7 +1,7 @@
 # ZAP-402 Quickstart
 
 Add private, verifiable machine payments to an HTTP endpoint. Three pieces:
-seller gate, buyer fetch, standalone verifier. All drop-in.
+seller gate (Node or Fetch/Worker), buyer fetch, standalone verifier. All drop-in.
 
 > P1 is fixture-settled: the scan runs deterministic fixtures behind an
 > env-gated live-node seam. The HTTP / receipt / verification mechanics are
@@ -32,8 +32,34 @@ createServer(
 ```
 
 Unpaid requests get an x402 `402` challenge (a per-payment shielded Orchard
-receiver). A verified payment runs your handler and returns the hash-only
-receipt in the `X-PAYMENT-RESPONSE` header.
+receiver). A verified payment runs your handler and sets the standard
+`X-PAYMENT-RESPONSE` settlement header. Return or store the ZAP-402 receipt from
+`req.zap402.receipt`.
+
+## 1b. Seller: gate a Fetch / Cloudflare Worker route
+
+```ts
+import { createZap402FetchGuard } from "@frontiercompute/zcash-402/zap402";
+
+const guard = createZap402FetchGuard({ amount_zat: 25_000, resource: "/paid/report" });
+const paidReport = guard.protect(async (_request, ctx) => {
+  return Response.json({ report: "the paid thing", receipt: ctx.receipt });
+});
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/paid/report") return paidReport(request);
+    return Response.json({ ok: true });
+  },
+};
+```
+
+The Fetch guard returns the public hash-only receipt in `x-zap402-receipt` as
+base64url(JSON) by default, and also passes it to the handler as `ctx.receipt`.
+Set `receiptHeader: false` if your app writes the receipt to the response body,
+a database, or an audit queue instead. Cloudflare Workers require
+`compatibility_flags = [ "nodejs_compat" ]` for the current SDK.
 
 ## 2. Buyer: pay transparently (drop-in fetch)
 
@@ -72,7 +98,7 @@ point: "is it ZAP-402 compatible?" is a question a third party can answer.
 
 ```bash
 npm run zap402:smoke   # pay -> unlock -> verify -> no-double-settle
-npm run zap402:test    # unit + regression + dev-surface (56 tests)
+npm run zap402:test    # unit + regression + dev-surface tests
 ```
 
 See `docs/ZAP-402.md` for the proof ladder, the receipt schema, and the honest

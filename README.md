@@ -20,15 +20,25 @@ npm install @frontiercompute/zcash-402
 ```ts
 import {
   createZap402Guard,
+  createZap402FetchGuard,
   createZap402Fetch,
   verifyReceiptIntegrity,
 } from "@frontiercompute/zcash-402/zap402";
 ```
 
-Seller:
+Seller, Node HTTP:
 
 ```ts
 const guard = createZap402Guard({ amount_zat: 25_000, resource: "/paid/report" });
+```
+
+Seller, Fetch / Cloudflare Worker shape:
+
+```ts
+const guard = createZap402FetchGuard({ amount_zat: 25_000, resource: "/paid/report" });
+const paidReport = guard.protect(async (_request, ctx) => {
+  return Response.json({ report: "paid report unlocked", receipt: ctx.receipt });
+});
 ```
 
 Buyer:
@@ -49,7 +59,7 @@ Verifier:
 zap402-verify receipt.json keydir.json
 ```
 
-See [docs/ZAP-402-QUICKSTART.md](docs/ZAP-402-QUICKSTART.md) for the full local seller/buyer/verifier flow.
+See [docs/ZAP-402-QUICKSTART.md](docs/ZAP-402-QUICKSTART.md) for the full local seller/buyer/verifier flow, and [docs/ZAP-402-CLOUDFLARE.md](docs/ZAP-402-CLOUDFLARE.md) for the Cloudflare/x402 adoption wedge.
 
 ## What Is Live
 
@@ -85,6 +95,7 @@ The root `zcash-402` bin exposes MCP tools for x402 payment workflows. Those too
 ## Source
 
 - ZAP-402 spec: [docs/ZAP-402.md](docs/ZAP-402.md)
+- Cloudflare/x402 product wedge: [docs/ZAP-402-CLOUDFLARE.md](docs/ZAP-402-CLOUDFLARE.md)
 - ZAP1: https://github.com/Frontier-Compute/zap1
 - Repository: https://github.com/Frontier-Compute/zcash-402
 

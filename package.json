@@ -40,7 +40,8 @@
     ".well-known/",
     "README.md",
     "docs/ZAP-402.md",
-    "docs/ZAP-402-QUICKSTART.md"
+    "docs/ZAP-402-QUICKSTART.md",
+    "docs/ZAP-402-CLOUDFLARE.md"
   ],
   "keywords": [
     "zcash",
