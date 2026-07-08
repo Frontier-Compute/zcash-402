@@ -72,7 +72,9 @@ export function verifyJsonEd25519(value: unknown, publicKey: KeyObject | string,
     return false;
   }
   try {
-    return verify(null, Buffer.from(stableStringify(value), "utf8"), key, Buffer.from(signature, "base64url"));
+    const sig = Buffer.from(signature, "base64url");
+    if (sig.length !== 64 || sig.toString("base64url") !== signature) return false;
+    return verify(null, Buffer.from(stableStringify(value), "utf8"), key, sig);
   } catch {
     return false;
   }
