@@ -41,6 +41,21 @@ test("ed25519 verify tolerates malformed signature/key input", () => {
   assert.equal(verifyJsonEd25519({ x: 1 }, "not-a-key", "AAAA"), false);
 });
 
+test("ed25519 rejects a non-canonical base64url encoding of a valid signature", () => {
+  // A valid signature re-encoded as standard base64 (+/=) decodes to the same
+  // 64 bytes but is not the canonical base64url form. It must be rejected before
+  // crypto verification, or a tampered-but-equivalent encoding would verify.
+  const s = makeSigner({ seed: Buffer.alloc(32, 5) });
+  const value = { x: 1 };
+  const sig = signJsonEd25519(value, s.privateKey);
+  assert.ok(verifyJsonEd25519(value, s.publicKey, sig), "canonical signature verifies");
+  const raw = Buffer.from(sig, "base64url");
+  assert.equal(raw.length, 64);
+  const nonCanonical = raw.toString("base64");
+  assert.notEqual(nonCanonical, sig);
+  assert.equal(verifyJsonEd25519(value, s.publicKey, nonCanonical), false);
+});
+
 test("ed25519 is deterministic from a seed", () => {
   const seed = Buffer.alloc(32, 7);
   const k1 = ed25519FromSeed(seed);
