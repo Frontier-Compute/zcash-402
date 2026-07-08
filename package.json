@@ -6,7 +6,8 @@
   "main": "dist/index.js",
   "bin": {
     "zcash-402": "./dist/index.js",
-    "zap402-demo": "./dist/zap402/server.js"
+    "zap402-demo": "./dist/zap402/server.js",
+    "zap402-verify": "./dist/zap402/verify_cli.js"
   },
   "scripts": {
     "build": "tsc",

@@ -9,5 +9,6 @@ import "./orchard_scan.test.js";
 import "./disclosure.test.js";
 import "./dedup_dos.test.js";
 import "./zaino_seam.test.js";
+import "./devsurface.test.js";
 
 await runAll();
