@@ -1,6 +1,6 @@
 {
   "name": "@frontiercompute/zcash-402",
-  "description": "Shielded x402 payment facilitator for AI agents. Pay for HTTP resources with ZEC via split-key MPC signing and ZAP1 attestation.",
+  "description": "MCP server for x402 payment workflows plus the ZAP-402 shielded receipt profile.",
   "version": "0.1.0",
   "transport": "stdio",
   "tools": [
@@ -12,16 +12,16 @@
   "auth": {
     "ZAP1_API_KEY": {
       "required": true,
-      "description": "Required for payment attestation via ZAP1."
+      "description": "Required for payment attestation via ZAP1. Anchor freshness depends on the ZAP1 service state."
     },
-    "IKA_DWALLET_ID": {
+    "ZEC_PAYMENT_ADDRESS": {
       "required": true,
-      "description": "dWallet ID for split-key MPC signing via Ika."
+      "description": "Shielded address controlled by the configured Zebra wallet/RPC environment."
     },
     "ZEBRA_RPC_URL": {
       "required": false,
       "default": "http://127.0.0.1:8232",
-      "description": "Zebra RPC endpoint for transaction broadcast."
+      "description": "Zebra RPC endpoint for transaction construction and wallet operations."
     }
   },
   "repository": "https://github.com/Frontier-Compute/zcash-402",

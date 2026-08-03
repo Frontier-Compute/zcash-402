@@ -3,7 +3,7 @@
  *
  * Creates a HOSTING_PAYMENT attestation event containing the
  * payment txid, resource URL, and amount. The attestation is
- * committed to the ZAP1 Merkle tree and anchored on Zcash mainnet.
+ * submitted to ZAP1 as a Merkle leaf. Anchor status is reported by the ZAP1 service and may be pending.
  */
 export async function attestPayment(tx, resourceUrl, terms) {
     const apiUrl = process.env.ZAP1_API_URL ?? "https://api.frontiercompute.cash";

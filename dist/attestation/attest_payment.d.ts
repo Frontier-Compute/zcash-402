@@ -3,7 +3,7 @@
  *
  * Creates a HOSTING_PAYMENT attestation event containing the
  * payment txid, resource URL, and amount. The attestation is
- * committed to the ZAP1 Merkle tree and anchored on Zcash mainnet.
+ * submitted to ZAP1 as a Merkle leaf. Anchor status is reported by the ZAP1 service and may be pending.
  */
 import type { PaymentTransaction } from "../x402/construct_payment.js";
 import type { PaymentTerms } from "../x402/negotiate.js";
