@@ -1,6 +1,6 @@
 {
   "name": "@frontiercompute/zcash-402",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shielded x402 receipt tooling for Zcash machine payments, with ZAP-402 guard/fetch/verifier APIs.",
   "type": "module",
   "main": "dist/index.js",
