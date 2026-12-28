@@ -69,6 +69,19 @@ A local Fetch / Cloudflare Worker-shaped demo is included at [examples/cloudflar
 npm run zap402:demo:cloudflare
 ```
 
+## Recovering a paid order
+
+What happens if the buyer misses the payment reply, then misses the report too? In this [offline example](examples/zpay-recovery/README.md), I kill both processes twice. The buyer signs a fresh challenge and gets the same report and signed receipt without paying again.
+
+Run it from the repository root with Python 3.11+ and SQLite 3.37+.
+
+```sh
+python -m pip install cryptography==46.0.7
+python -B examples/zpay-recovery/test_recovery.py
+```
+
+The tests simulate payment. I also ran a [separate Zcash Testnet purchase with ZPay](examples/zpay-recovery/TESTNET.md).
+
 ## What Is Live
 
 - x402-style `402 Payment Required` challenge and `X-PAYMENT` retry.

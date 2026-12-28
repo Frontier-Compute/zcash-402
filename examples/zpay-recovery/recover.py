@@ -9,6 +9,7 @@ import sqlite3
 import subprocess as sp
 import sys
 import time
+from contextlib import closing
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
@@ -80,10 +81,15 @@ def inspect_payment():
     expected = binding(order["resource"], order["nonce"])
     note = observation["note"]
     assert observation["txid"] == note["txid"]
-    assert note["amount"] == order["amount"] and note["receiver"] == order["receiver"]
+    assert note["receiver"] == order["receiver"], "receiver mismatch"
+    # JSON booleans and floats can compare equal to an integer in Python.
+    assert type(note["amount"]) is int, "amount mismatch"
+    assert note["amount"] == order["amount"], "amount mismatch"
     assert note["memo"] == sha(expected), "merchant memo mismatch"
-    assert observation["status"] == "final" and observation["settled"] is True
-    assert observation["settledHeight"] >= note["height"]
+    assert observation["status"] == "final", "not final"
+    assert observation["settled"] is True, "not settled"
+    assert observation["settledHeight"] >= note["height"], "settled height below payment"
+    assert observation["confirmations"] >= 1, "no confirmations"
     match = dict(txid=observation["txid"], block=observation["block"], note=note)
     if not (P / "matched").exists():
         write("matched", match)
@@ -167,31 +173,34 @@ def cached():
 
 
 def redeem(first):
-    att = inspect_payment()
-    assert att["settled"] and att["matched"] and att["confirmations"] >= 1
+    inspect_payment()
     body = receipt()
     token = dict(
         payment=body["payment"], order=body["order"], nonce=secrets.token_hex(32)
     )
     print(json.dumps(token), flush=True)
     verify("buyer", token, input().strip())
-    db = ledger()
-    db.execute("BEGIN IMMEDIATE")
-    prior = stored(db, body["payment"])
+    with closing(ledger()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        prior = stored(db, body["payment"])
+        # The buyer took time to reply and the database lock may have taken time too.
+        # Recheck the same order after both waits, even on a cache hit.
+        inspect_payment()
+        assert receipt() == body, "order changed during authentication"
+        if first:
+            assert not prior
+            blob = stable(
+                dict(receipt=body, signature=sign("receipt", body), report=report.decode())
+            )
+            put(db, body, blob)
+        else:
+            assert prior
+            assert json.loads(prior)["receipt"] == body
     if first:
-        assert not prior
-        blob = stable(
-            dict(receipt=body, signature=sign("receipt", body), report=report.decode())
-        )
-        put(db, body, blob)
-        db.close()
         print("COMMITTED", flush=True)
         time.sleep(300)
-        return
-    assert prior
-    db.close()
-    assert json.loads(prior)["receipt"] == body
-    print(prior.decode(), flush=True)
+    else:
+        print(prior.decode(), flush=True)
 
 
 def buyer():

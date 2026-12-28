@@ -1,5 +1,6 @@
 """Run with python -B test_recovery.py. No network or wallet dependency."""
 
+import io
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 from unittest.mock import patch
 
 from cryptography.exceptions import InvalidSignature
@@ -203,6 +204,75 @@ class Recovery(unittest.TestCase):
                 r.inspect_payment()
         self.assertTrue(r.inspect_payment()["matched"])
         self.assertIsNone(r.cached())
+
+    def reject_note(self, field, value, reason):
+        observed = r.read("observation")
+        changed = observed | {"note": observed["note"] | {field: value}}
+        path = r.P / "observation"
+        path.write_bytes(r.stable(changed))
+        with self.assertRaisesRegex(AssertionError, reason):
+            r.inspect_payment()
+        self.assertFalse((r.P / "matched").exists())
+        self.assertIsNone(r.cached())
+        path.write_bytes(r.stable(observed))
+
+    def test_wrong_receiver(self):
+        fake_broadcast()
+        self.reject_note("receiver", "another-shop", "receiver mismatch")
+        self.assertTrue(r.inspect_payment()["matched"])
+
+    def test_wrong_amount(self):
+        fake_broadcast()
+        for amount in (0, 2, True, 1.0):
+            with self.subTest(amount=amount):
+                self.reject_note("amount", amount, "amount mismatch")
+        self.assertTrue(r.inspect_payment()["matched"])
+
+    def regress_during_challenge(self, first, change, reason):
+        path = r.P / "observation"
+        original = path.read_bytes()
+        output = io.StringIO()
+
+        def answer():
+            token = json.loads(output.getvalue())
+            path.write_bytes(r.stable(json.loads(original) | change))
+            return r.sign("redeem", token)
+
+        try:
+            with redirect_stdout(output), patch("builtins.input", side_effect=answer):
+                # Don't wait at the crash barrier if the merchant incorrectly commits.
+                with patch.object(time, "sleep", side_effect=RuntimeError("unexpected commit")):
+                    with self.assertRaisesRegex(AssertionError, reason):
+                        r.redeem(first)
+            lines = output.getvalue().splitlines()
+            self.assertEqual(len(lines), 1, "only the buyer challenge may leave")
+            self.assertIn("nonce", json.loads(lines[0]))
+        finally:
+            path.write_bytes(original)
+
+    def test_settlement_regression_before_credit(self):
+        fake_broadcast()
+        self.regress_during_challenge(True, {"settled": False}, "not settled")
+        self.assertIsNone(r.cached())
+        r.pair(True)
+        self.assertEqual(r.pair(False), r.sha(r.cached()))
+
+    def test_settlement_regression_before_cached_delivery(self):
+        fake_broadcast()
+        r.pair(True)
+        saved = r.cached()
+        for change, reason in [
+            ({"settled": False}, "not settled"),
+            ({"status": "mined"}, "not final"),
+            ({"settledHeight": 19}, "settled height"),
+            ({"confirmations": 0}, "no confirmations"),
+        ]:
+            with self.subTest(change=change):
+                self.regress_during_challenge(False, change, reason)
+                self.assertEqual(r.cached(), saved)
+        self.assertEqual(r.pair(False), r.sha(saved))
+        with closing(r.ledger()) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM delivery").fetchone(), (1,))
 
     def test_commit_survives_without_marker(self):
         fake_broadcast()
