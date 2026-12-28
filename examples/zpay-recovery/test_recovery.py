@@ -149,6 +149,24 @@ class Recovery(unittest.TestCase):
             fake_broadcast()
         self.assertIsNone(r.cached())
 
+    def test_swapped_invoice_cannot_relabel_a_payment(self):
+        fake_broadcast()
+        invoice = r.P / "invoice"
+        saved = invoice.read_bytes()
+        invoice.write_bytes(r.stable(dict(payment_id="fixture-B")))
+        with self.assertRaisesRegex(AssertionError, "accepted request mismatch"):
+            r.inspect_payment()
+        self.assertFalse((r.P / "matched").exists())
+        self.assertIsNone(r.cached())
+        invoice.write_bytes(saved)
+        self.assertTrue(r.inspect_payment()["matched"])
+        invoice.write_bytes(r.stable(dict(payment_id="fixture-B")))
+        with self.assertRaisesRegex(AssertionError, "accepted request mismatch"):
+            r.receipt()
+        self.assertIsNone(r.cached())
+        invoice.write_bytes(saved)
+        self.assertEqual(r.receipt()["payment"], "fixture-A")
+
     def test_guard_race(self):
         def race(guard):
             barrier = threading.Barrier(8)

@@ -61,13 +61,25 @@ def binding(resource, nonce):
     ).ljust(512, b"\0")
 
 
+def accepted_request(order, txid):
+    expected = dict(
+        txid=txid,
+        payment=read("invoice")["payment_id"],
+        order=sha(stable(order)),
+    )
+    assert read("accepted") == expected, "accepted request mismatch"
+    assert read("dispatch")["txid"] == read("signed")["txid"] == txid
+    return expected
+
+
 def inspect_payment():
     # This fixture takes the place of merchant decryption and the Testnet oracle.
     observation = read("observation")
     order = read("order")
+    accepted_request(order, observation["txid"])
     expected = binding(order["resource"], order["nonce"])
     note = observation["note"]
-    assert observation["txid"] == read("signed")["txid"] == note["txid"]
+    assert observation["txid"] == note["txid"]
     assert note["amount"] == order["amount"] and note["receiver"] == order["receiver"]
     assert note["memo"] == sha(expected), "merchant memo mismatch"
     assert observation["status"] == "final" and observation["settled"] is True
@@ -91,13 +103,10 @@ def verify(identity, b, sig):
 
 def receipt():
     o = read("order")
-    inv = read("invoice")
     note = read("matched")
-    assert read("signed")["txid"] == note["txid"]
+    accepted = accepted_request(o, note["txid"])
     return dict(
-        order=sha(stable(o)),
-        payment=inv["payment_id"],
-        txid=note["txid"],
+        **accepted,
         output=note["note"],
         block=note["block"],
         report=o["report"],

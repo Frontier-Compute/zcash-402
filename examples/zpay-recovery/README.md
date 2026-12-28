@@ -12,6 +12,6 @@ The first pair of processes dies after the bridge records acceptance and before 
 
 Two fresh buyers each answer a new challenge and verify the merchant signature and report digest. Both must retrieve identical bytes from one row. An order at the same price with a different memo must fail. An ambiguous dispatch stays on hold.
 
-The tests also cover concurrent attempts, a missing crash marker, a changed digest, a wrong signing key and a modified receipt.
+The receipt must match the accepted invoice ID, order digest and transaction ID even if the invoice changes after scanning. The tests also cover concurrent attempts, a missing crash marker, a changed digest, a wrong signing key and a modified receipt.
 
 This is an offline, single-order example. The observation replaces ZPay and merchant scanning. The keys are public test fixtures, and the buyer and seller share a temporary directory. The example exercises process loss with intact storage. It cannot demonstrate live settlement, key isolation, or recovery from seed alone. It makes no network calls and changes no package behavior.
